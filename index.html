@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GPT-Ada · 案例盲评</title>
+<style>
+:root{--paper:#f8f7f2;--ink:#18231f;--green:#19594c;--line:#dcded6;--sub:#5d6862;--soft:#e4efe9;--accent:#ffcf69;--mint:#d8f0e4}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--green);text-underline-offset:4px;text-decoration-thickness:1px}
+button,textarea,select{font:inherit;color:inherit}button,a{touch-action:manipulation}
+button,select{font-size:14px;cursor:pointer;line-height:1.5;background:transparent;border:1px solid var(--line);padding:7px 12px;border-radius:7px}
+button:disabled{opacity:.4;cursor:default}
+button:not(:disabled):hover{border-color:var(--green);background:var(--soft);color:var(--green)}
+button.sel,.primary{background:var(--green);color:white;border-color:var(--green)}
+button:focus-visible,a:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #de9a2c;outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 2.4vw;border-bottom:1px solid var(--line);background:#fffefa}
+header .logo{display:flex;align-items:center;gap:16px;font-weight:700;font-size:19px;letter-spacing:-.4px}
+header .logo:before{content:"";background:repeating-linear-gradient(90deg,#19594c 0 5px,transparent 5px 8px);width:22px;height:21px;transform:skew(-15deg)}
+.tools,.tabs,.row,.src{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.tools button{font-size:14px}
+#app{max-width:1900px;margin:auto;display:grid;grid-template-columns:245px minmax(0,1fr);min-height:calc(100vh - 70px)}
+aside{padding:23px 14px 25px 20px;border-right:1px solid var(--line)}
+.tabs{flex-wrap:nowrap;gap:4px}.tabs button{flex:1;padding:6px 0;font-size:13px}
+nav{overflow:auto;max-height:calc(100vh - 164px);padding-right:3px;scrollbar-width:thin}
+.gname{color:var(--sub);font-size:12px;letter-spacing:1.2px;font-weight:600;margin:20px 8px 7px}
+.gname small{font-weight:500;margin-left:8px;letter-spacing:0;opacity:.8}
+nav button{width:100%;border-color:transparent;border-radius:7px;padding:9px 6px;display:flex;align-items:baseline;gap:9px;text-align:left;font-size:14px;margin-bottom:2px}
+nav button span{font:12px/1.2 ui-monospace,monospace;color:var(--sub)}
+nav button span.star{color:#955811}
+nav button.chosen{background:var(--soft);color:var(--green);font-weight:600}
+nav button b{margin-left:auto;color:var(--green);font-size:11px;font-weight:600}
+main{padding:26px clamp(18px,2.4vw,48px) 18px;min-width:0}
+#mini{display:none}.row{justify-content:space-between}
+.kicker{color:var(--green);font-size:13px;font-weight:600;letter-spacing:1px}
+.kicker i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin:0 10px;vertical-align:middle}
+h1{font-size:clamp(23px,2.15vw,38px);line-height:1.28;margin:7px 0 0;letter-spacing:-.025em}
+.meta{min-width:0;flex:1 1 60%}
+.src{font-size:13px;color:var(--sub);margin:8px 0 15px;gap:14px}
+.src a{overflow-wrap:anywhere}
+.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:22px;align-items:start}
+.panel{background:#fffefa;border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px}
+.teaser{font-size:16px;line-height:1.7;margin:0 0 14px;text-wrap:pretty}
+.hint{font-size:13px;color:var(--sub);margin:0 0 12px}
+.revealbox{border-top:1px dashed var(--line);padding-top:14px;margin-top:8px}
+.stack{font-weight:700;font-size:15px;color:var(--green);margin:0 0 6px}
+.how{margin:0;color:var(--ink);text-wrap:pretty}
+.judge{border-top:1px solid var(--line);padding-top:18px;margin-top:8px}
+.judge strong{font-size:17px}
+.scoreKey{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:13px 0 4px}
+.scoreKey button{padding:12px 0;font-weight:700}
+.scale{justify-content:space-between;color:var(--sub);font-size:12px;margin-bottom:10px}
+.verdict{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+.verdict button{padding:11px 8px}
+.verdict button.sel.trueish{background:#1f6b4f;border-color:#1f6b4f;color:#fff}
+.verdict button.sel.fakeish{background:#6b4a1f;border-color:#6b4a1f;color:#fff}
+details{margin-top:12px}details summary{cursor:pointer;color:var(--sub);font-size:13px}
+textarea{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;resize:vertical;min-height:84px}
+.progress{font-size:13px;color:var(--sub)}
+.barwrap{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0 14px}
+.barwrap i{display:block;height:100%;width:0;background:var(--green)}
+.foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid var(--line);color:var(--sub);font-size:13px}
+.naked{border:none;padding:4px 6px;color:var(--sub)}
+.naked:hover{background:transparent;color:var(--green);border:none}
+#save.err{color:#a33}
+.blindnote{font-size:12px;color:var(--sub);background:var(--mint);border-radius:8px;padding:8px 10px;margin:0 0 12px}
+dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:min(720px,92vw);background:#fffefa}
+dialog::backdrop{background:rgba(24,35,31,.35)}
+@media (max-width:980px){
+  #app{grid-template-columns:1fr}aside{display:none}#mini{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .wrap{grid-template-columns:1fr}header{flex-wrap:wrap}
+}
+</style>
+<body>
+<header>
+  <div class="logo">GPT-Ada · 案例盲评</div>
+  <div class="tools">
+    <span class="progress" id="progress">已评分 0 / 30</span>
+    <button type="button" id="exportBtn">导出评分 CSV</button>
+    <button type="button" id="stats" disabled title="全部标记后查看">汇总</button>
+  </div>
+</header>
+<div id="app">
+<aside>
+  <div class="tabs" id="tabs"></div>
+  <div class="barwrap"><i id="bar"></i></div>
+  <nav id="list" aria-label="按分类看案例"></nav>
+</aside>
+<main>
+  <div id="mini">
+    <select id="modeSelect" aria-label="筛选"></select>
+    <select id="jump" aria-label="跳转案例"></select>
+  </div>
+  <div class="row">
+    <div class="meta">
+      <div class="kicker" id="kicker"></div>
+      <h1 id="title"></h1>
+      <div class="src"><a id="original" href="#" target="_blank" rel="noopener">打开来源</a><span id="sourceLabel"></span></div>
+    </div>
+  </div>
+  <div class="wrap">
+    <section class="panel">
+      <p class="blindnote">先看例子和来源，再打热度指数与真假判断。技术说明默认收起；侧栏分类用于导航，与 Astra 原页一致。</p>
+      <p class="teaser" id="teaser"></p>
+      <p class="hint">没有本地成片时，请点「打开来源」核对原帖 / 官网。</p>
+      <div class="revealbox">
+        <button type="button" id="revealBtn">揭晓技术说明</button>
+        <div id="reveal" hidden>
+          <p class="stack" id="stack"></p>
+          <p class="how" id="how"></p>
+        </div>
+      </div>
+    </section>
+    <section class="panel judge">
+      <div class="row"><strong>热度指数</strong><button id="clear" class="naked" hidden>清除评分</button></div>
+      <div id="scores" class="scoreKey" role="group" aria-label="热度指数"></div>
+      <div class="row scale"><span>低</span><span>高</span></div>
+      <div class="row"><strong style="font-size:15px">真的牛逼，还是假的牛逼？</strong></div>
+      <div class="verdict" role="group" aria-label="真假判断">
+        <button type="button" data-verdict="real" class="trueish">真的牛逼</button>
+        <button type="button" data-verdict="fake" class="fakeish">假的牛逼</button>
+      </div>
+      <div class="row"><span id="save" role="status"></span><button class="naked" id="skip" type="button">资料不足</button></div>
+      <details id="notes"><summary>我的点评</summary><textarea id="note" rows="3" aria-label="我的点评" placeholder="记下你的想法…"></textarea></details>
+    </section>
+  </div>
+  <footer class="foot">
+    <span>← → 换案例　1–5 打分　R / F 真假</span>
+    <span><button type="button" id="prev">上一条</button> <button type="button" id="nextBlank">下一条未评 →</button></span>
+  </footer>
+</main>
+</div>
+<dialog id="pop"><div class="row"><strong id="popTitle"></strong><button type="button" id="close">关闭</button></div><div id="popBody"></div></dialog>
+<script>
+const DATA = {"groups": ["视听推理", "视频剪辑", "空间建模", "编程与交互", "语言与判断"], "cards": [{"id": 14, "g": 2, "name": "Blender 重建亚历山大图书馆", "teaser": "按网上能找到的历史线索，把古亚历山大图书馆搭进 Blender。", "tech": ["史料检索 + Blender 场景重建", "Higgsfield Plugin：拼历史证据，在 Blender 重建古代亚历山大图书馆。"], "url": "https://x.com/higgsfield_ai/status/2135064668444274999", "source": "X · @higgsfield_ai", "display": 1}, {"id": 8, "g": 1, "name": "Lumen 30 秒科技广告", "teaser": "一支名为 Lumen 的科技广告，左右同题对比另一模型。", "tech": ["Code-to-video 广告片", "同 prompt：GPT-Ada（左）vs Opus 5.6（右），约 30 秒 Lumen 科技广告。"], "url": "https://x.com/chetaslua/status/2135127999599333641", "source": "X · @chetaslua", "display": 2}, {"id": 26, "g": 3, "name": "周末做出自认最强的单挑德州机器人", "teaser": "扑克 AI 研究者：一个周末做出 heads-up 无限注机器人，并找到新的下注尺寸优化法。", "tech": ["博弈论 / 扑克 AI 工程", "Noam Brown：周末做出 heads-up no-limit 德州机器人，自认迄今最强，并用价值网络梯度优化下注尺寸。"], "url": "https://x.com/polynoamial/status/2135017304492564807", "source": "X · @polynoamial", "display": 3}, {"id": 10, "g": 1, "name": "36 秒球鞋广告：线一行行织鞋面", "teaser": "鞋面像被线一行行织出来，同题一镜对比另一模型。", "tech": ["纯代码球鞋广告", "同 prompt 一镜：GPT-Ada vs Opus 5.6，36 秒球鞋广告。"], "url": "https://x.com/chetaslua/status/2135152253741011212", "source": "X · @chetaslua", "display": 4}, {"id": 15, "g": 2, "name": "概念图变 3D 角色、动画和特效", "teaser": "雪貂宇航员等 2D 设定，被拉成 3D 并加上动作和特效。", "tech": ["概念艺术 → 角色 / 动画 / VFX", "OpenAI 游戏开发文：展示把 2D 概念图做成 3D 角色，再补动画与视觉特效。"], "url": "https://openai.com/index/next-generation-game-development/", "source": "OpenAI", "display": 5}, {"id": 21, "g": 3, "name": "给推理栈写 GPU kernel，吞吐再抬一截", "teaser": "在已经不弱的推理栈上改 kernel 与调度，官方称同延迟下吞吐明显上升。", "tech": ["GPU kernel / 调度优化", "代理团队把 Astra 在 Codex 的吞吐提升超过 30%（相近延迟）；并为 Kimi K3.1-Pro 在 NVIDIA/AMD 上重写 kernel。"], "url": "https://openai.com/index/voyager/#kernel-optimization", "source": "OpenAI Voyager", "display": 6}, {"id": 7, "g": 1, "name": "20 秒猫眼惊悚短片（纯代码）", "teaser": "猫眼掠过影子，再切到搜查公寓——整段纯代码渲染，同题对比另一家模型。", "tech": ["Higgsfield Arena 纯代码短片", "同 prompt：GPT-Ada vs Claude Opus 5.6；20 秒惊悚，无外部资产。"], "url": "https://x.com/chetaslua/status/2135438881587974274", "source": "X · @chetaslua", "display": 7}, {"id": 2, "g": 0, "name": "机器人练糖梅仙子舞，约 20 分钟补齐漏音", "teaser": "真机弹钢琴：一段曲子先漏了不少音，研究者给反馈后很快弹对。", "tech": ["仿真排练 + 真机反馈闭环", "OpenAI：在《糖梅仙子之舞》一段里，机械臂从 59 个音漏 12 个，到约 20 分钟内全部弹对；动作先在仿真里练。"], "url": "https://openai.com/index/voyager/#robotics", "source": "OpenAI Voyager", "display": 8}, {"id": 13, "g": 2, "name": "从零设计一台笔记本电脑", "teaser": "主板、电池、散热和外壳塞进同一个 3D 设计，还要看气流怎么走。", "tech": ["整机级 3D 物理工程设计", "OpenAI：GPT-Ada 从零设计笔记本，把主板、电池、冷却与外壳放进同一套 3D。"], "url": "https://openai.com/index/voyager/#physical-engineering", "source": "OpenAI Voyager", "display": 9}, {"id": 19, "g": 3, "name": "两天写出 jillclimb：安全 Rust 的 JS 引擎", "teaser": "一名工程师带着大约 70 个代理，两天搭出一个实验性 JavaScript 引擎。", "tech": ["多代理软件工程", "约 70 个 GPT-Ada 代理、两天、全安全 Rust 实验性 JS 引擎；代码开源。"], "url": "https://github.com/openai/jillclimb", "source": "GitHub openai/jillclimb", "display": 10}, {"id": 5, "g": 0, "name": "拆梵高笔法，再用程序画一幅", "teaser": "先分析几百幅画的颜色、亮度和笔触，再写程序生成新构图。", "tech": ["画作分析 + 程序化笔触", "Higgsfield：分析约 379 幅画，对照书信与笔触，写出 C++ 程序，用约 11.2 万道数字笔触生成新构图。"], "url": "https://x.com/higgsfield_ai/status/2135072570068349105", "source": "X · @higgsfield_ai", "display": 11}, {"id": 11, "g": 2, "name": "CRITTERZ 小岛做成可玩关卡", "teaser": "动画电影的小岛和角色，被做成能逛、能玩的游戏世界。", "tech": ["影视资产 → 可玩 3D 世界", "OpenAI 与 Native Foreign、Amersia：用素材与概念图在 UE 重建 CRITTERZ；官方有 Mac/Windows 试玩包；音乐不计入模型贡献。"], "url": "https://openai.com/index/next-generation-game-development/", "source": "OpenAI", "display": 12}, {"id": 16, "g": 2, "name": "可打碎的木鸭与头盔", "teaser": "木头鸭子能按纹理碎成大块和小块，碎片还对得上木纹。", "tech": ["破坏物理 + 材质连续", "OpenAI：可打碎木鸭（约 16 大块 + 37 小碎片），木纹在碎片间连续。"], "url": "https://openai.com/index/next-generation-game-development/", "source": "OpenAI", "display": 13}, {"id": 20, "g": 3, "name": "按书面规格设计 64 位乱序 RISC-V", "teaser": "从规格书写到 RTL；官方给出通过率与相对参考核的吞吐倍数（仿真）。", "tech": ["从规格到 RTL 的 CPU 设计", "高努力档约 90% 满足三项标准；通过设计平均估计吞吐约参考核 5.0×。吞吐来自仿真，未流片。"], "url": "https://openai.com/index/voyager/#chip-design", "source": "OpenAI Voyager", "display": 14}, {"id": 12, "g": 2, "name": "马累四岛：约 88 万实例物体", "teaser": "Epic COO 个人项目：马尔代夫首都一带几个岛，在 UE 5.9 里铺开。", "tech": ["城市级场景实例化", "Daniel Vogel：重建 Malé 等四岛；约 881,842 实例物体、11,198 栋建筑。"], "url": "https://x.com/EpicVogel/status/2135074158677557334", "source": "X · @EpicVogel", "display": 15}, {"id": 1, "g": 0, "name": "机械臂靠腕部摄像头扶正倾斜花瓶", "teaser": "机械臂从 3D 打印机里取出刚打好的花瓶时发现歪了，随后改用另一路画面继续完成。", "tech": ["机器人多视角视觉 + 实时控制", "OpenAI 称 GPT-Ada 在抬起花瓶时发现倾斜，用腕部摄像头补侧视，扶正后再放下；约 58 秒成片压缩了四次实验约 73 分钟。"], "url": "https://openai.com/index/voyager/#robotics", "source": "OpenAI Voyager", "display": 16}, {"id": 28, "g": 4, "name": "朝实时模拟标准模型迈一步", "teaser": "在空间格点上模拟物质粒子随时间演化，并压住多余粒子干扰。", "tech": ["粒子物理格点模拟", "Nathaniel Craig 与 GPT-Ada：构造在空间格点上随时间模拟标准模型粒子的方法。"], "url": "https://openai.com/index/gpt-ada-physics/", "source": "OpenAI", "display": 17}, {"id": 9, "g": 1, "name": "12 秒香水广告：玻璃里拆出彩虹", "teaser": "光束穿过切面玻璃瓶，拆成彩虹——短广告，纯代码。", "tech": ["纯代码商业短片", "Higgsfield Arena：12 秒香水广告，光束经切面玻璃瓶分成彩虹。"], "url": "https://x.com/chetaslua/status/2135132693759508661", "source": "X · @chetaslua", "display": 18}, {"id": 25, "g": 3, "name": "Palm Heat：可本地下载的开车动作游戏", "teaser": "迈阿密海滩条上的第三人称开车动作游戏，带安装包和开源工程。", "tech": ["对话式做出可分发游戏", "与 GPT-Ada 聊天做出 UE 5.8 开车动作游戏 Palm Heat；宣称可本机运行。"], "url": "https://x.com/higgsfield_ai/status/2135559067074777241", "source": "X · @higgsfield_ai", "display": 19}, {"id": 6, "g": 1, "name": "Voyager 发布片：单次 prompt 一整支", "teaser": "官方说发布页上那支片子，改完 prompt 之后是一次跑完整条。", "tech": ["Code-to-video / 单次生成整片", "OpenAI：Everything you see in this video was made by GPT-Ada from a single prompt；迭代过 prompt，整支来自一次 run。"], "url": "https://openai.com/index/voyager/", "source": "OpenAI Voyager", "display": 20}, {"id": 27, "g": 4, "name": "M 理论里更简单的加速膨胀宇宙模型", "teaser": "物理学家说，模型和 GPT-Ada 一起推进了「宇宙为何加速膨胀」相关构造。", "tech": ["理论物理合作研究", "De Luca、Silverstein、Torroba：GPT-Ada 帮助得到更简单的 M 理论加速膨胀稳定模型；有预印本。"], "url": "https://openai.com/index/gpt-ada-physics/", "source": "OpenAI", "display": 21}, {"id": 23, "g": 3, "name": "一镜开放世界动作游戏", "teaser": "合作方说：用 UE + 插件 + GPU，一镜拉出可玩开放世界动作玩法。", "tech": ["UE 游戏 one-shot", "Higgsfield 创意工程团队用 GPT-Ada one-shot 开放世界动作游戏。"], "url": "https://x.com/higgsfield_ai/status/2135044268607815852", "source": "X · @higgsfield_ai", "display": 22}, {"id": 4, "g": 0, "name": "骰子还在滚，就算出手气概率", "teaser": "画面里骰子还没停，系统已经在算这一掷的概率。", "tech": ["动态视觉 + 物理推断", "Higgsfield 测试片段：GPT-Ada 在骰子仍在运动时计算掷出结果的概率。"], "url": "https://x.com/madmadhere/status/2135064571924885965", "source": "X · @madmadhere", "display": 23}, {"id": 24, "g": 3, "name": "Bite Size Town：从零做原创 UE 游戏", "teaser": "小团队从零做原创小镇，测了几十个原型，物体还能打碎。", "tech": ["原创 UE 游戏制作管线", "OpenAI 小团队用 GPT-Ada 在 UE 5.9 做 Bite Size Town；测数十原型。"], "url": "https://openai.com/index/next-generation-game-development/#building-an-original-game-in-unreal-engine", "source": "OpenAI", "display": 24}, {"id": 29, "g": 4, "name": "FrontierMath Erdős：68 题里做出 25 道 Lean 解", "teaser": "系统卡附录：在开放 Erdős 题上，按题预算跑出多道 Lean 形式化解。", "tech": ["形式化数学求解", "系统卡附录：每题约 $300 预算，GPT-Ada 为 68 道开放 Erdős 题中的 25 道给出 Lean 解，远超先前公开模型。"], "url": "https://deploymentsafety.openai.com/gpt-ada", "source": "OpenAI System Card", "display": 25}, {"id": 3, "g": 0, "name": "家务与产线：仿真对照真机", "teaser": "同一套机器人操作，一边是仿真，一边是实验室真机，覆盖家务和制造场景。", "tech": ["跨场景机器人控制", "OpenAI 称 GPT-Ada 在家务与制造任务上控制机器人，含训练未见过的物体；有仿真与真机对照。"], "url": "https://openai.com/index/voyager/#robotics", "source": "OpenAI Voyager", "display": 26}, {"id": 30, "g": 4, "name": "NanoGPT：把小模型训练时间砍掉九成多", "teaser": "系统卡附录：在小语言模型训练速度评测里，相对基线大幅缩短训练时间且达到目标质量。", "tech": ["训练栈优化评测", "系统卡附录：平均相对基线减少约 94.63% 训练时间，同时达到目标质量。"], "url": "https://deploymentsafety.openai.com/gpt-ada", "source": "OpenAI System Card", "display": 27}, {"id": 17, "g": 2, "name": "8K 水下头发：约 7.2 万根发丝", "teaser": "一镜头水下头发仿真，宣称单帧上百万控制点。", "tech": ["高密度毛发仿真", "Higgsfield：约 72,000 根发丝、每帧约 600 万控制点，8K。"], "url": "https://x.com/axultan/status/2135030528759964126", "source": "X · @axultan", "display": 28}, {"id": 18, "g": 2, "name": "汽车设计推演：材料、底盘与下压力", "teaser": "在汽车设计研究里试材料、承力几何和底盘，去平衡下压力与阻力。", "tech": ["汽车工程设计探索", "OpenAI Voyager 写明 GPT-Ada 做 automotive design studies。同页 Mazda CX-5 降阻 9.3% 标注的是 Voyager candidate model，本条不用那条数字冒充 GPT-Ada 专属。"], "url": "https://openai.com/index/voyager/#physical-engineering", "source": "OpenAI Voyager", "display": 29}, {"id": 22, "g": 3, "name": "Diode PCB：最难布局布线题刷新纪录", "teaser": "电路板放置与布线基准上，官方称刷新了最难题的分数。", "tech": ["PCB 放置与布线", "Diode PCB Gym 最难题上取得迄今最高分；Diode CEO 评价像有经验的 PCB 工程师。"], "url": "https://openai.com/index/voyager/#physical-engineering", "source": "OpenAI Voyager", "display": 30}]};
+
+const groups = DATA.groups;
+const cards = DATA.cards;
+const board = "gpt-ada-blind-2026-12-23";
+const $ = function(id){ return document.getElementById(id); };
+const read = function(){ try { return JSON.parse(localStorage.getItem(board)||"{}"); } catch(e){ return {}; } };
+var session = Object.assign({ ratings:{}, verdicts:{}, notes:{}, focusId:null, revealed:{} }, read());
+var failed = false, mode = 0, c = cards.find(function(x){ return x.id === session.focusId; }) || cards[0], seq = [];
+const val = function(x){ return session.ratings[x.id]; };
+const verd = function(x){ return session.verdicts[x.id]; };
+const done = function(x){ return val(x)==="skip" || (Number.isInteger(val(x)) && val(x)>=1 && val(x)<=5); };
+const pad = function(n){ return String(n).padStart(2,"0"); };
+const number = function(x){ return pad(cards.indexOf(x)+1); };
+const h = function(s){ return String(s).replace(/[&<>"']/g, function(m){ return ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[m]; }); };
+
+function store(){
+  try { localStorage.setItem(board, JSON.stringify(session)); failed=false; } catch(e){ failed=true; }
+  statusText();
+}
+function statusText(){
+  $("save").classList.toggle("err", failed);
+  var parts=[];
+  if(!done(c)) parts.push("尚未评分"); else parts.push(val(c)==="skip"?"资料不足":val(c)+" 分");
+  if(verd(c)==="real") parts.push("真的牛逼");
+  else if(verd(c)==="fake") parts.push("假的牛逼");
+  if(session.notes[c.id]) parts.push("点评已存");
+  $("save").textContent = failed ? "未能写入本机，请导出评分" : parts.join(" · ");
+}
+function nav(){
+  seq = mode===0 ? cards : mode===1 ? cards.filter(done) : cards.filter(function(x){ return !done(x); });
+  if(seq.indexOf(c)<0) c = seq[0] || cards[0];
+  var labels = ["全部 "+cards.length, "已评 "+cards.filter(done).length, "未评 "+cards.filter(function(x){ return !done(x); }).length];
+  $("tabs").innerHTML = labels.map(function(n,i){ return '<button data-mode="'+i+'" class="'+(i===mode?"sel":"")+'">'+n+"</button>"; }).join("");
+  $("modeSelect").innerHTML = labels.map(function(n,i){ return '<option value="'+i+'" '+(i===mode?"selected":"")+">"+n+"</option>"; }).join("");
+  $("jump").innerHTML = seq.map(function(x){ return '<option value="'+x.id+'" '+(c===x?"selected":"")+">"+number(x)+"　"+groups[x.g]+" · "+h(x.name)+"</option>"; }).join("");
+  $("list").innerHTML = seq.map(function(x,i){
+    var head = (i===0||seq[i-1].g!==x.g) ? '<div class="gname">'+groups[x.g]+"<small>"+seq.filter(function(v){return v.g===x.g&&done(v);}).length+" / "+seq.filter(function(v){return v.g===x.g;}).length+"</small></div>" : "";
+    var mark = done(x) ? (val(x)==="skip"?"—":val(x)) : "";
+    var star = verd(x)==="real" ? "★" : verd(x)==="fake" ? "☆" : "";
+    return head + '<button type="button" data-id="'+x.id+'" class="'+(c===x?"chosen":"")+'"><span>'+number(x)+"</span>"+h(x.name)+(star?'<span class="star">'+star+"</span>":"")+(mark!==""?"<b>"+mark+"</b>":"")+"</button>";
+  }).join("");
+  var marked = cards.filter(done).length;
+  $("progress").textContent = "已评分 "+marked+" / "+cards.length;
+  $("bar").style.width = (marked/cards.length*100)+"%";
+  $("stats").disabled = marked < cards.length;
+  $("nextBlank").textContent = marked < cards.length ? ("下一条未评 · 剩 "+(cards.length-marked)+" 条 →") : "已全部标记 · 查看汇总 →";
+  $("kicker").innerHTML = number(c)+" / "+pad(seq.length)+"<i></i>"+groups[c.g];
+  render();
+}
+function render(){
+  $("title").textContent = c.name;
+  $("teaser").textContent = c.teaser;
+  $("stack").textContent = c.tech[0];
+  $("how").textContent = c.tech[1];
+  $("original").href = c.url;
+  $("original").textContent = "打开来源";
+  $("sourceLabel").textContent = c.source || "";
+  $("note").value = session.notes[c.id] || "";
+  $("notes").open = !!$("note").value;
+  var revealed = !!session.revealed[c.id];
+  $("reveal").hidden = !revealed;
+  $("revealBtn").textContent = revealed ? "收起技术说明" : "揭晓技术说明";
+  $("scores").innerHTML = [1,2,3,4,5].map(function(n){ return '<button type="button" data-score="'+n+'" aria-pressed="'+(val(c)===n)+'">'+n+"</button>"; }).join("");
+  $("clear").hidden = !done(c);
+  Array.prototype.forEach.call($("scores").children, function(b){ b.classList.toggle("sel", +b.dataset.score===val(c)); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-verdict]"), function(b){
+    b.classList.toggle("sel", verd(c)===b.dataset.verdict);
+  });
+  statusText();
+  if (innerWidth<=980) window.scrollTo(0,0);
+}
+function score(n){
+  if(n===null) delete session.ratings[c.id]; else session.ratings[c.id]=n;
+  session.focusId=c.id; store(); nav();
+}
+function setVerdict(v){
+  if(verd(c)===v) delete session.verdicts[c.id]; else session.verdicts[c.id]=v;
+  session.focusId=c.id; store(); nav();
+}
+function move(x){ if(!x) return; c=x; session.focusId=c.id; store(); nav(); }
+function exportFile(){
+  var rows=[["展示序","案例ID","分类","案例","热度指数（1–5）","真假判断","我的点评","来源"]];
+  cards.forEach(function(x,i){
+    rows.push([
+      i+1,x.id,groups[x.g],x.name,
+      val(x)==="skip"?"资料不足":(val(x)==null?"":val(x)),
+      verd(x)==="real"?"真的牛逼":verd(x)==="fake"?"假的牛逼":"",
+      session.notes[x.id]||"", x.url
+    ]);
+  });
+  var field=function(t){ var s=String(t); if(/^[\s]*[+\-=@]/.test(s)) s="'"+s; return '"'+s.replaceAll('"','""')+'"'; };
+  var url=URL.createObjectURL(new Blob([String.fromCharCode(0xFEFF)+rows.map(function(r){return r.map(field).join(",");}).join("\r\n")],{type:"text/csv;charset=utf-8"}));
+  var a=document.createElement("a"); a.href=url; a.download="GPT-Ada 热度指数.csv"; a.click(); URL.revokeObjectURL(url);
+}
+function report(){
+  var body = cards.map(function(x){
+    var s = done(x)?(val(x)==="skip"?"资料不足":val(x)+" 分"):"未评";
+    var v = verd(x)==="real"?" · 真的牛逼":verd(x)==="fake"?" · 假的牛逼":"";
+    return '<div style="margin:8px 0;padding:8px 0;border-bottom:1px solid #eee"><b>'+h(x.name)+"</b><br><span style=\"color:#5d6862\">"+groups[x.g]+" · "+s+v+"</span>"+(session.notes[x.id]?'<div style="margin-top:4px">'+h(session.notes[x.id])+"</div>":"")+"</div>";
+  }).join("");
+  $("popTitle").textContent="评分汇总";
+  $("popBody").innerHTML=body + '<p style="color:#5d6862;font-size:13px">分数只存在你这台设备的浏览器里。可用「导出评分 CSV」带走。</p>';
+  $("pop").showModal();
+}
+
+$("tabs").onclick=function(e){ var b=e.target.closest("[data-mode]"); if(!b)return; mode=+b.dataset.mode; nav(); };
+$("modeSelect").onchange=function(e){ mode=+e.target.value; nav(); };
+$("jump").onchange=function(e){ move(cards.find(function(x){ return x.id===+e.target.value; })); };
+$("list").onclick=function(e){ var b=e.target.closest("[data-id]"); if(!b)return; move(cards.find(function(x){ return x.id===+b.dataset.id; })); };
+$("scores").onclick=function(e){ if(e.target.dataset.score) score(+e.target.dataset.score); };
+$("clear").onclick=function(){ score(null); };
+$("skip").onclick=function(){ score("skip"); };
+document.querySelector(".verdict").onclick=function(e){ var b=e.target.closest("[data-verdict]"); if(b) setVerdict(b.dataset.verdict); };
+$("note").oninput=function(){ session.notes[c.id]=$("note").value; store(); };
+$("revealBtn").onclick=function(){ session.revealed[c.id]=!session.revealed[c.id]; store(); render(); };
+$("exportBtn").onclick=exportFile;
+$("stats").onclick=report;
+$("close").onclick=function(){ $("pop").close(); };
+$("prev").onclick=function(){ var i=seq.indexOf(c); move(seq[(i-1+seq.length)%seq.length]); };
+$("nextBlank").onclick=function(){
+  var n=cards.indexOf(c);
+  var a=cards.slice(n+1).concat(cards.slice(0,n+1)).find(function(x){ return !done(x); });
+  if(!a) return report();
+  mode=0; move(a);
+};
+window.addEventListener("keydown", function(e){
+  if(["INPUT","TEXTAREA","SELECT"].indexOf(e.target.tagName)>=0) return;
+  if(e.key>="1"&&e.key<="5") score(+e.key);
+  if(e.key==="ArrowRight"){ var i=seq.indexOf(c); move(seq[(i+1)%seq.length]); }
+  if(e.key==="ArrowLeft"){ var j=seq.indexOf(c); move(seq[(j-1+seq.length)%seq.length]); }
+  if(e.key==="r"||e.key==="R") setVerdict("real");
+  if(e.key==="f"||e.key==="F") setVerdict("fake");
+});
+nav();
+</script>
+</body>
+</html>
